@@ -1,1 +1,903 @@
-https://script.google.com/macros/s/AKfycbxXUucXNiTs1H475YC8q6-rb8erd3IgC0grb1ninQCLLg6wO0OiBglnXDTyrDw7SdOh/exec
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>庫存管理</title>
+<style>
+/* ── Reset & Base ── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f8f7f2;--card:#ffffff;--border:#e8e6dd;--border2:#d3d1c7;
+  --text:#2c2c2a;--text2:#5f5e5a;--text3:#888780;
+  --primary:#2c2c2a;--blue:#185FA5;--blue-bg:#E6F1FB;--blue-t:#0C447C;
+  --green:#3B6D11;--green-bg:#EAF3DE;--green-t:#27500A;
+  --amber:#854F0B;--amber-bg:#FAEEDA;--amber-t:#633806;
+  --red:#A32D2D;--red-bg:#FCEBEB;--red-t:#791F1F;
+  --purple:#534AB7;--purple-bg:#EEEDFE;--purple-t:#3C3489;
+  --teal:#0F6E56;--teal-bg:#E1F5EE;--teal-t:#085041;
+  --radius:12px;--radius-sm:8px;
+  --nav-h:60px;--header-h:56px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;min-height:100vh;max-width:430px;margin:0 auto;position:relative}
+
+/* ── Header ── */
+.header{position:sticky;top:0;z-index:100;background:var(--card);border-bottom:1px solid var(--border);height:var(--header-h);display:flex;align-items:center;padding:0 16px;gap:10px}
+.header-title{font-size:17px;font-weight:600;flex:1}
+.header-btn{width:36px;height:36px;border-radius:50%;border:none;background:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px}
+
+/* ── Bottom Nav ── */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:var(--nav-h);background:var(--card);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border:none;background:transparent;color:var(--text3);font-size:10px;padding:6px 0}
+.nav-item.active{color:var(--primary)}
+.nav-icon{font-size:22px;line-height:1}
+
+/* ── Content ── */
+.content{padding:12px 14px calc(var(--nav-h) + 16px + env(safe-area-inset-bottom))}
+.page{display:none}.page.active{display:block}
+
+/* ── Cards ── */
+.card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:10px;overflow:hidden}
+.card-body{padding:14px}
+.card-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.card-row:last-child{border-bottom:none}
+
+/* ── Stat Grid ── */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.stat-card{background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);padding:14px 12px;text-align:center}
+.stat-val{font-size:26px;font-weight:700}
+.stat-lbl{font-size:12px;color:var(--text3);margin-top:2px}
+
+/* ── Badge / Tag ── */
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.badge-ok{background:var(--green-bg);color:var(--green-t)}
+.badge-warn{background:var(--amber-bg);color:var(--amber-t)}
+.badge-danger{background:var(--red-bg);color:var(--red-t)}
+.badge-info{background:var(--blue-bg);color:var(--blue-t)}
+.badge-purple{background:var(--purple-bg);color:var(--purple-t)}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--bg);color:var(--text2);margin:2px 2px 0 0;border:1px solid var(--border)}
+
+/* ── Section Title ── */
+.section-title{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px}
+
+/* ── Item Row ── */
+.item-img{width:52px;height:52px;border-radius:10px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.item-info{flex:1;min-width:0}
+.item-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:12px;color:var(--text3);margin-top:1px}
+.item-right{text-align:right;flex-shrink:0}
+
+/* ── Expiry Bar ── */
+.exp-bar-bg{height:4px;border-radius:2px;background:var(--border);margin-top:5px;overflow:hidden}
+.exp-bar{height:4px;border-radius:2px}
+
+/* ── Progress Ring ── */
+.ring-wrap{position:relative;width:54px;height:54px;flex-shrink:0}
+.ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+/* ── Form ── */
+.form-group{margin-bottom:14px}
+.form-label{font-size:13px;color:var(--text2);margin-bottom:5px;display:block;font-weight:500}
+.form-input{width:100%;padding:11px 13px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:15px;background:var(--card);color:var(--text);-webkit-appearance:none;appearance:none}
+.form-input:focus{outline:none;border-color:var(--primary)}
+select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23888780' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* ── Buttons ── */
+.btn{padding:12px 20px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--card);color:var(--text);font-size:15px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-full{width:100%}
+.btn-sm{padding:8px 14px;font-size:13px}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{padding:7px 14px;border-radius:99px;border:1px solid var(--border2);background:var(--card);color:var(--text2);font-size:13px;cursor:pointer;white-space:nowrap;font-weight:500}
+.tab-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* ── Toggle ── */
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.toggle{width:44px;height:26px;border-radius:13px;background:var(--border2);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--primary)}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle.on .toggle-thumb{transform:translateX(18px)}
+.toggle-label{font-size:14px;color:var(--text2)}
+
+/* ── Modal / Sheet ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:flex-end;max-width:430px;margin:0 auto}
+.overlay.show{display:flex}
+.sheet{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:0 0 calc(env(safe-area-inset-bottom) + 12px)}
+.sheet-handle{width:40px;height:4px;border-radius:2px;background:var(--border2);margin:12px auto 16px}
+.sheet-title{font-size:18px;font-weight:700;padding:0 18px 14px;border-bottom:1px solid var(--border)}
+.sheet-body{padding:16px 18px}
+
+/* ── Notify Bell ── */
+.notify-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));right:16px;width:52px;height:52px;border-radius:50%;background:var(--primary);color:#fff;border:none;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:99;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+
+/* ── Loading ── */
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;margin:30px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px 20px;color:var(--text3);font-size:14px}
+
+/* ── Lens Eye Boxes ── */
+.eye-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;flex:1}
+.eye-title{font-size:11px;font-weight:600;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.eye-qty{font-size:22px;font-weight:700}
+
+/* ── Subform ── */
+.subform{background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);padding:14px;margin-bottom:14px}
+.subform-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px}
+
+/* ── Toast ── */
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;padding:10px 20px;border-radius:99px;font-size:14px;font-weight:500;z-index:999;display:none;white-space:nowrap}
+.toast.show{display:block;animation:fadeInOut 2.5s ease forwards}
+@keyframes fadeInOut{0%{opacity:0;top:60px}15%{opacity:1;top:70px}70%{opacity:1}100%{opacity:0}}
+
+/* ── Calendar link ── */
+.cal-btn{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--blue-bg);border-radius:var(--radius-sm);color:var(--blue-t);font-size:14px;font-weight:500;cursor:pointer;border:1px solid #B5D4F4;margin-top:8px;text-decoration:none}
+.line-btn{background:var(--green-bg);border-color:#C0DD97;color:var(--green-t)}
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="header-title" id="header-title">總覽</div>
+  <button class="header-btn" onclick="openSearch()">🔍</button>
+  <button class="header-btn" onclick="openNotifySheet()">🔔</button>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<!-- ── FAB ── -->
+<button class="fab" onclick="openAddSheet()" id="fab">＋</button>
+
+<!-- ── Pages ── -->
+<div class="content">
+
+  <!-- 總覽 -->
+  <div class="page active" id="page-home">
+    <div class="stat-grid" id="stat-grid">
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">商品總數</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--red)">—</div><div class="stat-lbl">即將到期</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--amber)">—</div><div class="stat-lbl">30天警示</div></div>
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">庫存總值</div></div>
+    </div>
+    <div class="section-title">效期警示</div>
+    <div id="expiry-list"><div class="spinner"></div></div>
+  </div>
+
+  <!-- 商品列表 -->
+  <div class="page" id="page-items">
+    <div class="tabs" id="type-tabs">
+      <button class="tab-btn active" onclick="filterType('',this)">全部</button>
+      <button class="tab-btn" onclick="filterType('general',this)">保養/保健</button>
+      <button class="tab-btn" onclick="filterType('lens',this)">隱形眼鏡</button>
+      <button class="tab-btn" onclick="filterType('food',this)">食品</button>
+    </div>
+    <div id="item-list"><div class="spinner"></div></div>
+  </div>
+
+  <!-- 效期管理 -->
+  <div class="page" id="page-expiry">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="filterExpiry(30,this)">30天內</button>
+      <button class="tab-btn" onclick="filterExpiry(60,this)">60天內</button>
+      <button class="tab-btn" onclick="filterExpiry(90,this)">90天內</button>
+    </div>
+    <div id="expiry-detail-list"><div class="spinner"></div></div>
+  </div>
+
+  <!-- 設定 -->
+  <div class="page" id="page-setting">
+    <div class="section-title">通知設定</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="form-group">
+          <div class="form-label">LINE Notify Token</div>
+          <input class="form-input" type="text" id="line-token-input" placeholder="貼上 LINE Notify Token">
+        </div>
+        <div class="form-group">
+          <div class="form-label">提前幾天通知效期</div>
+          <select class="form-input" id="notify-days">
+            <option value="7">7 天</option>
+            <option value="14" selected>14 天</option>
+            <option value="30">30 天</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="saveSettings()">儲存設定</button>
+      </div>
+    </div>
+    <div class="section-title">手動觸發</div>
+    <div class="card card-body">
+      <button class="btn btn-full" style="margin-bottom:10px" onclick="triggerCheck()">立即檢查效期並通知</button>
+      <button class="btn btn-full" onclick="setupData()">初始化預設分類資料</button>
+    </div>
+    <div class="section-title">API 設定</div>
+    <div class="card card-body">
+      <div class="form-group">
+        <div class="form-label">Apps Script API URL</div>
+        <input class="form-input" type="text" id="api-url-input" placeholder="https://script.google.com/...">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="saveApiUrl()">儲存</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Bottom Nav ── -->
+<nav class="nav">
+  <button class="nav-item active" onclick="switchPage('home',this)">
+    <span class="nav-icon">🏠</span><span>總覽</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('items',this)">
+    <span class="nav-icon">📦</span><span>商品</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('expiry',this)">
+    <span class="nav-icon">⏰</span><span>效期</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('setting',this)">
+    <span class="nav-icon">⚙️</span><span>設定</span>
+  </button>
+</nav>
+
+<!-- ══════════════════════════════
+     新增商品 Bottom Sheet
+══════════════════════════════ -->
+<div class="overlay" id="add-overlay" onclick="closeIfBg(event,'add-overlay')">
+<div class="sheet" id="add-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">新增商品</div>
+  <div class="sheet-body">
+
+    <!-- 類型 Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchAddType('general',this)">一般商品</button>
+      <button class="tab-btn" onclick="switchAddType('lens',this)">隱形眼鏡</button>
+      <button class="tab-btn" onclick="switchAddType('food',this)">食品</button>
+    </div>
+
+    <!-- 通用欄位 -->
+    <div id="add-type-indicator" style="display:inline-block;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600;background:var(--blue-bg);color:var(--blue-t);margin-bottom:14px">一般商品</div>
+
+    <div class="form-group">
+      <label class="form-label">商品名稱 *</label>
+      <input class="form-input" type="text" id="f-name" placeholder="e.g. SK-II 青春露 230ml">
+    </div>
+    <div class="grid2">
+      <div class="form-group">
+        <label class="form-label">品牌</label>
+        <input class="form-input" type="text" id="f-brand">
+      </div>
+      <div class="form-group">
+        <label class="form-label">數量</label>
+        <input class="form-input" type="number" id="f-qty" value="1" min="1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">分類（大 › 中 › 小）</label>
+      <div class="grid3">
+        <select class="form-input" id="f-cat1" onchange="updateCat2()">
+          <option value="">大分類</option>
+        </select>
+        <select class="form-input" id="f-cat2" onchange="updateCat3()">
+          <option value="">中分類</option>
+        </select>
+        <select class="form-input" id="f-cat3">
+          <option value="">小分類</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 效期欄位 -->
+    <div class="grid2">
+      <div class="form-group">
+        <label class="form-label">保存期限</label>
+        <input class="form-input" type="date" id="f-expiry">
+      </div>
+      <div class="form-group">
+        <label class="form-label">開封後（天）</label>
+        <input class="form-input" type="number" id="f-pao" placeholder="e.g. 90">
+      </div>
+    </div>
+
+    <!-- 購入欄位 -->
+    <div class="grid2">
+      <div class="form-group">
+        <label class="form-label">購入價格 NT$</label>
+        <input class="form-input" type="number" id="f-price">
+      </div>
+      <div class="form-group">
+        <label class="form-label">購入日期</label>
+        <input class="form-input" type="date" id="f-pdate">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">購入管道</label>
+      <select class="form-input" id="f-channel">
+        <option value="">選擇</option>
+        <option>Costco</option><option>蝦皮</option><option>官網</option>
+        <option>家樂福</option><option>全聯</option><option>眼科診所</option>
+        <option>實體店</option><option>其他</option>
+      </select>
+    </div>
+
+    <!-- ── 隱眼專屬 ── -->
+    <div id="lens-section" style="display:none">
+      <div class="subform">
+        <div class="subform-title">隱眼規格</div>
+        <div class="grid2">
+          <div class="form-group">
+            <label class="form-label">拋棄類型</label>
+            <select class="form-input" id="f-lens-type">
+              <option value="daily">日拋</option>
+              <option value="monthly">月拋</option>
+              <option value="twoweek">雙週拋</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">顏色</label>
+            <select class="form-input" id="f-lens-color">
+              <option>透明</option><option>棕色</option><option>灰色</option><option>藍色</option>
+            </select>
+          </div>
+        </div>
+        <div class="subform-title" style="margin-top:4px">左眼（L）</div>
+        <div class="grid3">
+          <div class="form-group"><label class="form-label">PWR</label><input class="form-input" type="text" id="f-pwr-l" placeholder="-3.00"></div>
+          <div class="form-group"><label class="form-label">BC</label><input class="form-input" type="number" id="f-bc-l" step="0.1" placeholder="8.6"></div>
+          <div class="form-group"><label class="form-label">數量</label><input class="form-input" type="number" id="f-qty-l" placeholder="30"></div>
+        </div>
+        <div class="subform-title">右眼（R）</div>
+        <div class="grid3">
+          <div class="form-group"><label class="form-label">PWR</label><input class="form-input" type="text" id="f-pwr-r" placeholder="-3.00"></div>
+          <div class="form-group"><label class="form-label">BC</label><input class="form-input" type="number" id="f-bc-r" step="0.1" placeholder="8.6"></div>
+          <div class="form-group"><label class="form-label">數量</label><input class="form-input" type="number" id="f-qty-r" placeholder="30"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 食品專屬 ── -->
+    <div id="food-section" style="display:none">
+      <div class="subform">
+        <div class="subform-title">食品資訊</div>
+        <div class="grid2">
+          <div class="form-group">
+            <label class="form-label">效期類型</label>
+            <select class="form-input" id="f-food-etype">
+              <option value="hard">使用期限</option>
+              <option value="soft">賞味期限</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">儲存方式</label>
+            <select class="form-input" id="f-storage">
+              <option>常溫</option><option>冷藏</option><option>冷凍</option><option>陰涼乾燥</option>
+            </select>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle" id="toggle-opened" onclick="toggleOpened()"><div class="toggle-thumb"></div></div>
+          <span class="toggle-label">已開封</span>
+        </div>
+        <div id="opened-fields" style="display:none">
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">開封日期</label><input class="form-input" type="date" id="f-opened"></div>
+            <div class="form-group"><label class="form-label">開封後效期（天）</label><input class="form-input" type="number" id="f-food-pao"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">備註</label>
+      <input class="form-input" type="text" id="f-notes" placeholder="例：特價購入、加購贈品">
+    </div>
+
+    <div class="grid2" style="margin-top:4px">
+      <button class="btn" onclick="closeSheet('add-overlay')">取消</button>
+      <button class="btn btn-primary" onclick="submitItem()">儲存商品</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════
+     通知 Bottom Sheet
+══════════════════════════════ -->
+<div class="overlay" id="notify-overlay" onclick="closeIfBg(event,'notify-overlay')">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">效期通知</div>
+  <div class="sheet-body">
+    <p style="font-size:14px;color:var(--text2);margin-bottom:16px;line-height:1.7">
+      選擇通知方式，將即將到期的商品加入提醒。
+    </p>
+
+    <div class="section-title">行事曆通知</div>
+    <button class="cal-btn" id="cal-btn-all" onclick="addAllToCalendar()">
+      📅 加入所有到期商品至行事曆
+    </button>
+    <p style="font-size:12px;color:var(--text3);margin-top:6px;margin-bottom:16px">
+      會開啟系統行事曆 App，為每個即將到期的商品建立提醒事件。
+    </p>
+
+    <div class="section-title">LINE 通知</div>
+    <button class="cal-btn line-btn" onclick="sendLineNow()">
+      💬 立即發送 LINE 效期通知
+    </button>
+    <p style="font-size:12px;color:var(--text3);margin-top:6px;margin-bottom:16px">
+      需先在設定中填入 LINE Notify Token。每日 9:00 Apps Script 會自動發送。
+    </p>
+
+    <div class="section-title">即將到期清單</div>
+    <div id="notify-expiry-list"><div class="spinner"></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════
+     商品詳情 Bottom Sheet
+══════════════════════════════ -->
+<div class="overlay" id="detail-overlay" onclick="closeIfBg(event,'detail-overlay')">
+<div class="sheet" id="detail-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-body" id="detail-body"></div>
+</div>
+</div>
+
+<script>
+// ── 設定 ─────────────────────────────────────────────────
+let API_URL = localStorage.getItem('api_url') || '';
+let LINE_TOKEN = localStorage.getItem('line_token') || '';
+let NOTIFY_DAYS = parseInt(localStorage.getItem('notify_days') || '14');
+
+let allCategories = [];
+let currentAddType = 'general';
+let openedToggle = false;
+let expiringCache = [];
+
+// ── API 呼叫 ─────────────────────────────────────────────
+async function api(action, params = {}, body = null) {
+  if (!API_URL) { showToast('請先在設定中填入 API URL'); return null; }
+  const url = new URL(API_URL);
+  url.searchParams.set('action', action);
+  Object.entries(params).forEach(([k,v]) => url.searchParams.set(k, v));
+  try {
+    const opts = body
+      ? { method: 'POST', body: JSON.stringify(body) }
+      : { method: 'GET' };
+    const res = await fetch(url.toString(), opts);
+    return await res.json();
+  } catch(e) {
+    showToast('API 連線失敗：' + e.message);
+    return null;
+  }
+}
+
+// ── 頁面切換 ─────────────────────────────────────────────
+function switchPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  const titles = {home:'總覽', items:'商品庫存', expiry:'效期管理', setting:'設定'};
+  document.getElementById('header-title').textContent = titles[name] || '';
+  document.getElementById('fab').style.display = name === 'setting' ? 'none' : 'flex';
+
+  if (name === 'home') loadDashboard();
+  if (name === 'items') loadItems('');
+  if (name === 'expiry') loadExpiryDetail(30);
+  if (name === 'setting') {
+    document.getElementById('api-url-input').value = API_URL;
+    document.getElementById('line-token-input').value = LINE_TOKEN;
+    document.getElementById('notify-days').value = NOTIFY_DAYS;
+  }
+}
+
+// ── 儀表板 ───────────────────────────────────────────────
+async function loadDashboard() {
+  const data = await api('getDashboard');
+  if (!data) return;
+  const grid = document.getElementById('stat-grid');
+  grid.innerHTML = `
+    <div class="stat-card"><div class="stat-val">${data.total_items}</div><div class="stat-lbl">商品總數</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--red)">${data.urgent_expiry}</div><div class="stat-lbl">14天內到期</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--amber)">${data.warning_expiry}</div><div class="stat-lbl">30天警示</div></div>
+    <div class="stat-card"><div class="stat-val" style="font-size:18px">NT$${(data.total_value||0).toLocaleString()}</div><div class="stat-lbl">庫存總值</div></div>
+  `;
+  await loadExpiryList(14);
+}
+
+async function loadExpiryList(days) {
+  const el = document.getElementById('expiry-list');
+  const data = await api('getExpiring', {days});
+  expiringCache = data?.expiring || [];
+  if (!expiringCache.length) {
+    el.innerHTML = '<div class="empty">近期無效期警示 🎉</div>'; return;
+  }
+  el.innerHTML = '<div class="card">' + expiringCache.map(e => {
+    const pct = Math.min(100, Math.max(2, Math.round(e.days_left / (days||14) * 100)));
+    const clr = e.days_left <= 7 ? 'var(--red)' : e.days_left <= 14 ? 'var(--amber)' : 'var(--green)';
+    const bdg = e.days_left <= 7 ? 'badge-danger' : e.days_left <= 14 ? 'badge-warn' : 'badge-ok';
+    return `<div class="card-row" onclick="openDetail('${e.item_id}')">
+      <div style="flex:1;min-width:0">
+        <div class="item-name">${e.name||''}</div>
+        <div class="item-sub">${e.brand||''}</div>
+        <div class="exp-bar-bg"><div class="exp-bar" style="width:${pct}%;background:${clr}"></div></div>
+      </div>
+      <span class="badge ${bdg}" style="flex-shrink:0">${e.days_left} 天</span>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+// ── 商品列表 ─────────────────────────────────────────────
+let currentType = '';
+async function loadItems(type) {
+  currentType = type;
+  const el = document.getElementById('item-list');
+  el.innerHTML = '<div class="spinner"></div>';
+  const data = await api('getItems', type ? {type} : {});
+  const items = data?.items || [];
+  if (!items.length) { el.innerHTML = '<div class="empty">尚無商品，點擊 ＋ 新增</div>'; return; }
+
+  const typeIcon = {general:'🧴', lens:'👁', food:'🥗'};
+  el.innerHTML = '<div class="card">' + items.map(it => `
+    <div class="card-row" onclick="openDetail('${it.id}')">
+      <div class="item-img">${typeIcon[it.item_type] || '📦'}</div>
+      <div class="item-info">
+        <div class="item-name">${it.name||''}</div>
+        <div class="item-sub">${it.brand||''} &nbsp;·&nbsp; 數量 ${it.quantity||1}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);flex-shrink:0">${it.created_at ? it.created_at.split('T')[0] : ''}</div>
+    </div>`).join('') + '</div>';
+}
+
+function filterType(type, btn) {
+  document.querySelectorAll('#type-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadItems(type);
+}
+
+// ── 效期詳情 ─────────────────────────────────────────────
+async function loadExpiryDetail(days) {
+  const el = document.getElementById('expiry-detail-list');
+  el.innerHTML = '<div class="spinner"></div>';
+  const data = await api('getExpiring', {days});
+  const list = data?.expiring || [];
+  if (!list.length) { el.innerHTML = '<div class="empty">此區間無效期警示 🎉</div>'; return; }
+
+  el.innerHTML = '<div class="card">' + list.map(e => {
+    const pct = Math.min(100, Math.max(3, Math.round(e.days_left / days * 100)));
+    const clr = e.days_left <= 7 ? 'var(--red)' : e.days_left <= 14 ? 'var(--amber)' : 'var(--green)';
+    const strokeC = e.days_left <= 7 ? '#E24B4A' : e.days_left <= 14 ? '#BA7517' : '#639922';
+    const circumference = 2 * Math.PI * 20;
+    const dash = (pct / 100) * circumference;
+    return `<div class="card-row" onclick="openDetail('${e.item_id}')">
+      <div class="ring-wrap">
+        <svg width="54" height="54" viewBox="0 0 54 54">
+          <circle cx="27" cy="27" r="20" fill="none" stroke="#e8e6dd" stroke-width="5"/>
+          <circle cx="27" cy="27" r="20" fill="none" stroke="${strokeC}" stroke-width="5"
+            stroke-dasharray="${dash.toFixed(1)} ${(circumference-dash).toFixed(1)}"
+            stroke-dashoffset="${(circumference*0.25).toFixed(1)}" stroke-linecap="round"/>
+        </svg>
+        <div class="ring-label" style="color:${clr}">${pct}%</div>
+      </div>
+      <div style="flex:1">
+        <div class="item-name">${e.name||''}</div>
+        <div class="item-sub">${e.brand||''}</div>
+        <div style="font-size:12px;color:${clr};font-weight:600;margin-top:3px">剩餘 ${e.days_left} 天</div>
+      </div>
+      <button onclick="event.stopPropagation();addOneToCalendar('${e.name}','${e.calculated_expiry||e.best_before||''}')"
+        style="background:var(--blue-bg);border:none;border-radius:8px;padding:7px 10px;font-size:12px;color:var(--blue-t);cursor:pointer">📅</button>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function filterExpiry(days, btn) {
+  document.querySelectorAll('#page-expiry .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadExpiryDetail(days);
+}
+
+// ── 商品詳情 ─────────────────────────────────────────────
+async function openDetail(id) {
+  document.getElementById('detail-body').innerHTML = '<div class="spinner"></div>';
+  document.getElementById('detail-overlay').classList.add('show');
+  const item = await api('getItem', {id});
+  if (!item || item.error) { document.getElementById('detail-body').innerHTML = '<div class="empty">載入失敗</div>'; return; }
+
+  const purchases = await api('getPurchases', {itemId: id});
+  const pList = purchases?.purchases || [];
+  const lastP = pList[pList.length - 1] || {};
+
+  let extra = '';
+  if (item.item_type === 'lens') {
+    const lens = await api('getLensDetail', {itemId: id});
+    extra = `<div class="section-title">隱眼規格</div>
+    <div class="card card-body">
+      <div style="display:flex;gap:10px">
+        <div class="eye-box"><div class="eye-title">左眼 L</div><div class="eye-qty">${lens.qty_l||0} 片</div><div style="font-size:12px;color:var(--text3);margin-top:4px">PWR ${lens.pwr_l||''} · BC ${lens.bc_l||''}</div></div>
+        <div class="eye-box"><div class="eye-title">右眼 R</div><div class="eye-qty">${lens.qty_r||0} 片</div><div style="font-size:12px;color:var(--text3);margin-top:4px">PWR ${lens.pwr_r||''} · BC ${lens.bc_r||''}</div></div>
+      </div>
+      <div style="margin-top:10px;font-size:13px;color:var(--text2)">${lens.lens_type||''} · ${lens.color||''} · ${lens.brand_series||''}</div>
+    </div>`;
+  }
+  if (item.item_type === 'food') {
+    const food = await api('getFoodDetail', {itemId: id});
+    extra = `<div class="section-title">食品資訊</div>
+    <div class="card card-body" style="font-size:13px;color:var(--text2);line-height:2">
+      儲存方式：${food.storage_type||''}<br>
+      效期類型：${food.expiry_type==='hard'?'使用期限（硬性）':'賞味期限（參考）'}<br>
+      ${food.is_opened==='TRUE'?`已開封 · 開封日 ${food.opened_at||''}` : '未開封'}
+    </div>`;
+  }
+
+  document.getElementById('detail-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:16px">
+      <div class="item-img" style="width:64px;height:64px;font-size:32px">${{general:'🧴',lens:'👁',food:'🥗'}[item.item_type]||'📦'}</div>
+      <div>
+        <div style="font-size:18px;font-weight:700">${item.name||''}</div>
+        <div style="font-size:13px;color:var(--text3);margin-top:3px">${item.brand||''}</div>
+      </div>
+    </div>
+    <div class="section-title">基本資訊</div>
+    <div class="card">
+      <div class="card-row"><span style="color:var(--text3);font-size:13px">數量</span><span style="font-weight:600">${item.quantity||1}</span></div>
+      <div class="card-row"><span style="color:var(--text3);font-size:13px">儲存位置</span><span>${item.storage_location||'—'}</span></div>
+      <div class="card-row"><span style="color:var(--text3);font-size:13px">備註</span><span style="color:var(--text2)">${item.notes||'—'}</span></div>
+    </div>
+    ${extra}
+    <div class="section-title">最近購入</div>
+    <div class="card card-body" style="font-size:14px">
+      ${lastP.price ? `NT$${parseFloat(lastP.price).toLocaleString()} · ${lastP.channel||''} · ${lastP.purchased_at||''}` : '尚無購入紀錄'}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+      <button class="btn" onclick="closeSheet('detail-overlay')">關閉</button>
+      <button class="btn" style="color:var(--red)" onclick="deleteItemConfirm('${item.id}')">刪除</button>
+    </div>
+  `;
+}
+
+async function deleteItemConfirm(id) {
+  if (!confirm('確定要刪除此商品？')) return;
+  const res = await api('deleteItem', {id});
+  if (res?.success) { showToast('已刪除'); closeSheet('detail-overlay'); loadItems(currentType); }
+}
+
+// ── 新增商品 ─────────────────────────────────────────────
+async function openAddSheet() {
+  if (!allCategories.length) {
+    const data = await api('getCategories');
+    allCategories = data?.categories || [];
+  }
+  populateCat1();
+  document.getElementById('f-pdate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('add-overlay').classList.add('show');
+}
+
+function populateCat1() {
+  const sel = document.getElementById('f-cat1');
+  const roots = allCategories.filter(c => !c.parent_id || c.parent_id === '');
+  sel.innerHTML = '<option value="">大分類</option>' + roots.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  document.getElementById('f-cat2').innerHTML = '<option value="">中分類</option>';
+  document.getElementById('f-cat3').innerHTML = '<option value="">小分類</option>';
+}
+
+function updateCat2() {
+  const v = document.getElementById('f-cat1').value;
+  const mid = allCategories.filter(c => c.parent_id === v);
+  document.getElementById('f-cat2').innerHTML = '<option value="">中分類</option>' + mid.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  document.getElementById('f-cat3').innerHTML = '<option value="">小分類</option>';
+}
+
+function updateCat3() {
+  const v = document.getElementById('f-cat2').value;
+  const sub = allCategories.filter(c => c.parent_id === v);
+  document.getElementById('f-cat3').innerHTML = '<option value="">小分類</option>' + sub.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function switchAddType(type, btn) {
+  currentAddType = type;
+  document.querySelectorAll('#add-sheet .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('lens-section').style.display = type === 'lens' ? 'block' : 'none';
+  document.getElementById('food-section').style.display = type === 'food' ? 'block' : 'none';
+  const labels = {general:'一般商品', lens:'隱形眼鏡', food:'食品'};
+  document.getElementById('add-type-indicator').textContent = labels[type];
+}
+
+function toggleOpened() {
+  openedToggle = !openedToggle;
+  document.getElementById('toggle-opened').classList.toggle('on', openedToggle);
+  document.getElementById('opened-fields').style.display = openedToggle ? 'block' : 'none';
+}
+
+async function submitItem() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('請輸入商品名稱'); return; }
+
+  const body = {
+    item_type: currentAddType,
+    name,
+    brand: document.getElementById('f-brand').value,
+    quantity: parseInt(document.getElementById('f-qty').value) || 1,
+    cat_small_id: document.getElementById('f-cat3').value || document.getElementById('f-cat2').value || document.getElementById('f-cat1').value || '',
+    best_before: document.getElementById('f-expiry').value,
+    pao_days: document.getElementById('f-pao').value,
+    price: document.getElementById('f-price').value,
+    purchased_at: document.getElementById('f-pdate').value,
+    channel: document.getElementById('f-channel').value,
+    notes: document.getElementById('f-notes').value,
+  };
+
+  if (currentAddType === 'lens') {
+    body.lens_type = document.getElementById('f-lens-type').value;
+    body.color = document.getElementById('f-lens-color').value;
+    body.pwr_l = document.getElementById('f-pwr-l').value;
+    body.bc_l  = document.getElementById('f-bc-l').value;
+    body.qty_l = document.getElementById('f-qty-l').value;
+    body.pwr_r = document.getElementById('f-pwr-r').value;
+    body.bc_r  = document.getElementById('f-bc-r').value;
+    body.qty_r = document.getElementById('f-qty-r').value;
+  }
+
+  if (currentAddType === 'food') {
+    body.expiry_type  = document.getElementById('f-food-etype').value;
+    body.storage_type = document.getElementById('f-storage').value;
+    body.is_opened    = openedToggle;
+    body.opened_at    = document.getElementById('f-opened').value;
+    body.pao_days     = document.getElementById('f-food-pao').value || body.pao_days;
+  }
+
+  const res = await api('addItem', {}, body);
+  if (res?.success) {
+    showToast('商品已儲存 ✓');
+    closeSheet('add-overlay');
+    loadItems(currentType);
+    if (document.querySelector('.nav-item.active')?.textContent?.includes('總覽')) loadDashboard();
+  } else {
+    showToast('儲存失敗：' + (res?.error || '未知錯誤'));
+  }
+}
+
+// ── 行事曆通知 ───────────────────────────────────────────
+function addOneToCalendar(name, dateStr) {
+  if (!dateStr) { showToast('無效期資料'); return; }
+  const d = new Date(dateStr);
+  const dtStart = d.toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
+  const d2 = new Date(d); d2.setDate(d2.getDate() + 1);
+  const dtEnd = d2.toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
+  const title = encodeURIComponent(`⏰ 效期：${name}`);
+  const details = encodeURIComponent(`庫存管理提醒：${name} 效期到 ${dateStr}`);
+  const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dtStart}/${dtEnd}&details=${details}`;
+  window.open(url, '_blank');
+}
+
+async function addAllToCalendar() {
+  if (!expiringCache.length) {
+    const data = await api('getExpiring', {days: NOTIFY_DAYS});
+    expiringCache = data?.expiring || [];
+  }
+  if (!expiringCache.length) { showToast('目前無即將到期商品'); return; }
+  expiringCache.forEach((e, i) => {
+    setTimeout(() => {
+      addOneToCalendar(e.name, e.calculated_expiry || e.best_before);
+    }, i * 600);
+  });
+  showToast(`已開啟 ${expiringCache.length} 個行事曆事件`);
+}
+
+// ── LINE 通知 ─────────────────────────────────────────────
+async function sendLineNow() {
+  const res = await api('checkExpiry');
+  if (res?.notified > 0) showToast(`LINE 通知已發送（${res.notified} 件）`);
+  else if (res?.notified === 0) showToast('目前無即將到期商品');
+  else showToast('LINE 通知失敗，請確認 Token');
+}
+
+// ── 通知 Sheet ───────────────────────────────────────────
+async function openNotifySheet() {
+  document.getElementById('notify-overlay').classList.add('show');
+  const el = document.getElementById('notify-expiry-list');
+  const data = await api('getExpiring', {days: NOTIFY_DAYS});
+  expiringCache = data?.expiring || [];
+  if (!expiringCache.length) { el.innerHTML = '<div class="empty">近期無效期警示 🎉</div>'; return; }
+  el.innerHTML = '<div class="card">' + expiringCache.map(e => {
+    const clr = e.days_left <= 7 ? 'badge-danger' : e.days_left <= 14 ? 'badge-warn' : 'badge-ok';
+    return `<div class="card-row">
+      <div style="flex:1"><div class="item-name">${e.name||''}</div><div class="item-sub">${e.brand||''}</div></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="badge ${clr}">${e.days_left} 天</span>
+        <button onclick="addOneToCalendar('${e.name}','${e.calculated_expiry||e.best_before||''}')"
+          style="background:none;border:none;font-size:18px;cursor:pointer;padding:4px">📅</button>
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+// ── 搜尋 ─────────────────────────────────────────────────
+function openSearch() {
+  const q = prompt('搜尋商品名稱或品牌：');
+  if (q === null) return;
+  if (q.trim()) {
+    switchPage('items', document.querySelectorAll('.nav-item')[1]);
+    apiSearch(q.trim());
+  }
+}
+
+async function apiSearch(q) {
+  const el = document.getElementById('item-list');
+  el.innerHTML = '<div class="spinner"></div>';
+  const data = await api('getItems', {search: q});
+  const items = data?.items || [];
+  if (!items.length) { el.innerHTML = `<div class="empty">找不到「${q}」相關商品</div>`; return; }
+  const typeIcon = {general:'🧴', lens:'👁', food:'🥗'};
+  el.innerHTML = `<div style="font-size:13px;color:var(--text3);margin-bottom:8px">搜尋「${q}」：${items.length} 件結果</div>
+    <div class="card">` + items.map(it => `
+    <div class="card-row" onclick="openDetail('${it.id}')">
+      <div class="item-img">${typeIcon[it.item_type]||'📦'}</div>
+      <div class="item-info"><div class="item-name">${it.name||''}</div><div class="item-sub">${it.brand||''}</div></div>
+    </div>`).join('') + '</div>';
+}
+
+// ── 設定 ─────────────────────────────────────────────────
+function saveSettings() {
+  LINE_TOKEN = document.getElementById('line-token-input').value.trim();
+  NOTIFY_DAYS = parseInt(document.getElementById('notify-days').value);
+  localStorage.setItem('line_token', LINE_TOKEN);
+  localStorage.setItem('notify_days', NOTIFY_DAYS);
+  showToast('設定已儲存 ✓');
+}
+
+function saveApiUrl() {
+  API_URL = document.getElementById('api-url-input').value.trim();
+  localStorage.setItem('api_url', API_URL);
+  showToast('API URL 已儲存，重新整理後生效 ✓');
+}
+
+async function setupData() {
+  const res = await api('setupInitialData');
+  showToast(res?.message || '初始化完成');
+}
+
+async function triggerCheck() {
+  const res = await api('checkExpiry');
+  showToast(res?.notified >= 0 ? `已通知 ${res.notified} 件效期商品` : '通知失敗');
+}
+
+// ── UI 工具 ──────────────────────────────────────────────
+function closeSheet(id) {
+  document.getElementById(id).classList.remove('show');
+}
+function closeIfBg(e, id) {
+  if (e.target.id === id) closeSheet(id);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('show');
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── 初始載入 ─────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (API_URL) loadDashboard();
+  else {
+    document.getElementById('stat-grid').innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--text3);font-size:14px">請先到「設定」填入 API URL</div>';
+    document.getElementById('expiry-list').innerHTML = '';
+  }
+});
+</script>
+</body>
+</html>
